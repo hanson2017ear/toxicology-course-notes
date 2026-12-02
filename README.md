@@ -4,7 +4,7 @@
 
 **[打开阅读网站](https://hanson2017ear.github.io/toxicology-course-notes/)**
 
-有自测的章节可点“复习”，下面的小节链接能跳回正文。另外有一篇双酚 A 专题，从课件里的案例出发，对回八篇原始研究。[双酚 A 专题](https://hanson2017ear.github.io/toxicology-course-notes/#bpa-review) · [原始研究索引](sources/bpa-evidence.md) · [生殖毒理自测](https://hanson2017ear.github.io/toxicology-course-notes/#unit-08/review)
+有自测的章节可点“复习”，下面的小节链接能跳回正文。 [生殖毒理自测](https://hanson2017ear.github.io/toxicology-course-notes/#unit-08/review)
 
 ## 学习目录
 

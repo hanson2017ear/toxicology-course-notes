@@ -16,17 +16,12 @@ function parse(md) {
   // Only Markdown, no raw HTML from source notes. Generated HTML is trusted locally.
   return marked.parse(md.replace(/<!--[\s\S]*?-->/g,''), {gfm:true});
 }
-for (const entry of [...course.units, course.feature, course.evidence].filter(Boolean)) {
+for (const entry of course.units) {
   const md=await read(entry.file);
   const text=md.replace(/^# .*\r?\n/,'').trim();
-  const readerText = entry.number ? text : text
-    .replaceAll('](https://hanson2017ear.github.io/toxicology-course-notes/#', '](#')
-    .replaceAll('](../docs/assets/', '](assets/')
-    .replaceAll('](bpa-evidence.md)', '](#evidence)')
-    .replaceAll('](bpa-review.md)', '](#bpa-review)');
-  entry.html=parse(readerText);
+  entry.html=parse(text);
   entry.plain=text.replace(/\[([^\]]+)\]\([^)]+\)/g,'$1').replace(/[#*|_`>]/g,'');
-  if (entry.number) entry.mindMap = mindMaps[entry.id];
+  entry.mindMap = mindMaps[entry.id];
 }
 // Embedded data supports both GitHub Pages and offline file:// reading.
 await fs.writeFile(path.join(root,'docs/content.js'),'window.COURSE = '+JSON.stringify(course).replace(/</g,'\\u003c')+';\n');

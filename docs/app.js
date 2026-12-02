@@ -9,8 +9,7 @@
   }
 
   const units = course.units;
-  const resources = [...units, ...[course.feature, course.evidence].filter(Boolean)];
-  const byId = new Map(resources.map(r => [r.id, r]));
+  const byId = new Map(units.map(unit => [unit.id, unit]));
   const storage = {
     get(key) { try { return localStorage.getItem(key); } catch { return null; } },
     set(key, value) { try { localStorage.setItem(key, value); } catch {} },
@@ -67,8 +66,7 @@
       return `<a class="nav-link" href="#${esc(id)}" ${id === active && !query ? 'aria-current="page"' : ''}>
         ${number ? `<span class="nav-number">${esc(number)}</span>` : ''}<span>${label}</span></a>`;
     }
-    $('course-nav').innerHTML = item('overview','首页') + units.map(u => item(u.id,title(u),u.number)).join('')
-      + (course.feature ? `<div class="nav-extra">${item(course.feature.id,'双酚 A 专题')}${course.evidence ? item(course.evidence.id,'原始研究') : ''}</div>` : '');
+    $('course-nav').innerHTML = item('overview','首页') + units.map(u => item(u.id,title(u),u.number)).join('');
   }
 
   function home() {
@@ -92,8 +90,7 @@
         <span class="chapter-number" aria-label="第${Number(u.number)}章">${esc(u.number)}</span>
         <span class="chapter-description"><strong>${title(u)}</strong><span>${esc(u.summary)}</span></span>
       </a></li>`).join('')}</ol>
-    </section>
-    ${course.feature ? `<section class="home-feature"><h2>双酚 A 与男性生殖毒性</h2><div><p>一张图对照睾丸实验和四项人体研究。图里的编号，跟专题里的论文一一对应。</p><a href="#${course.feature.id}">读专题与机制图</a></div></section>` : ''}`;
+    </section>`;
   }
 
   function unitHeader(unit) {
@@ -138,23 +135,15 @@
     </section>`;
   }
 
-  function renderResource(resource) {
-    const noteText = resource.id === 'bpa-review' ? '生殖毒理学的课外阅读' : '双酚 A 专题所用文献';
-    const related = resource.id === 'bpa-review' ? 'evidence' : 'bpa-review';
-    return `<header class="resource-heading"><p class="page-label">${noteText}</p><h1>${title(resource)}</h1>
-      <p class="resource-links"><a href="#unit-08">回到生殖毒理笔记</a><a href="#${related}">${related === 'evidence' ? '查原始研究' : '回到双酚 A 专题'}</a></p>
-      </header><div class="source-content resource-content">${resource.html}</div>`;
-  }
-
   function setPager(unit) {
     const pager = $('chapter-pager');
     pager.hidden = !unit?.number || Boolean(query);
     if (pager.hidden) return;
     const i = units.indexOf(unit);
     const prev = units[i-1];
-    const next = units[i+1] || course.feature;
+    const next = units[i+1];
     pager.innerHTML = `<a href="#${prev?.id || 'overview'}"><small>${prev ? '上一章' : '返回'}</small>${prev ? title(prev) : '课件目录'}</a>
-      ${next ? `<a href="#${next.id}"><small>${next.number ? '下一章' : '课外阅读'}</small>${title(next)}</a>` : ''}`;
+      ${next ? `<a href="#${next.id}"><small>下一章</small>${title(next)}</a>` : ''}`;
   }
 
   function renderOutline() {
@@ -199,7 +188,7 @@
 
   function results() {
     const needle = folded(query);
-    const matches = resources.filter(r => folded(r.title + ' ' + r.plain).includes(needle));
+    const matches = units.filter(r => folded(r.title + ' ' + r.plain).includes(needle));
     return `<h1>搜索结果</h1><p class="result-meta" role="status">“${esc(query)}”${matches.length ? `找到 ${matches.length} 篇` : '没有找到'}</p>
       ${matches.length ? `<ul class="results">${matches.map(r => {
         const text = r.plain.replace(/\s+/g,' ');
@@ -211,18 +200,17 @@
   }
 
   function render() {
-    const resource = byId.get(active);
+    const unit = byId.get(active);
     document.body.dataset.page = query ? 'search' : active === 'overview' ? 'home' : 'read';
     navigation();
     if (query) article.innerHTML = results();
-    else if (resource?.number) {
-      article.innerHTML = unitHeader(resource)
-        + (view === 'review' ? review(resource) : `<div class="source-content">${notes.get(active).html}</div>`)
-        + mindMap(resource);
+    else if (unit) {
+      article.innerHTML = unitHeader(unit)
+        + (view === 'review' ? review(unit) : `<div class="source-content">${notes.get(active).html}</div>`)
+        + mindMap(unit);
       storage.set('toxicology-last',active);
-    } else if (resource) article.innerHTML = renderResource(resource);
-    else article.innerHTML = home();
-    document.title = query ? '搜索 · 毒理学笔记' : resource ? `${resource.title} · 毒理学笔记` : '毒理学笔记';
+    } else article.innerHTML = home();
+    document.title = query ? '搜索 · 毒理学笔记' : unit ? `${unit.title} · 毒理学笔记` : '毒理学笔记';
     article.querySelectorAll('table').forEach(table => {
       const wrapper = document.createElement('div');
       wrapper.className = 'table-scroll';
@@ -232,28 +220,7 @@
       table.before(wrapper);
       wrapper.append(table);
     });
-    article.querySelectorAll('.resource-content img[src^="assets/"]').forEach(img => {
-      const caption = img.parentElement.nextElementSibling;
-      if (!caption?.matches('p') || !/^图\s*\d/.test(caption.textContent)) return;
-      caption.classList.add('figure-caption');
-      const original = img.getAttribute('src');
-      const link = [...caption.querySelectorAll('a')].find(a => a.getAttribute('href') === original);
-      img.width = 720;
-      img.height = 624;
-      img.src = original + '?v=field-edition-4';
-      if (link) link.href = img.src;
-      const enlarge = document.createElement('button');
-      enlarge.className = 'figure-enlarge';
-      enlarge.type = 'button';
-      enlarge.setAttribute('aria-label','放大查看双酚 A 机制图');
-      enlarge.setAttribute('aria-haspopup','dialog');
-      img.replaceWith(enlarge);
-      enlarge.append(img);
-      const label = document.createElement('span');
-      label.textContent = '放大看图';
-      enlarge.append(label);
-    });
-    setPager(resource);
+    setPager(unit);
     applyFont(storage.get('toxicology-large') === 'true');
     renderOutline();
   }
@@ -281,7 +248,6 @@
     search.value = '';
     render();
     closeMenu();
-    if ($('figure-viewer').open) $('figure-viewer').close();
     setSearchExpanded(false);
     const section = id === 'about' ? 'chapters' : view === 'review' ? subpart : part;
     const target = section ? document.getElementById(section) : null;
@@ -344,7 +310,7 @@
   document.addEventListener('keydown', event => {
     if (event.key === '/' && !event.target.matches('input, textarea, select, [contenteditable]') && !event.ctrlKey && !event.metaKey) {
       event.preventDefault();
-      if ($('figure-viewer').open || $('sidebar').open) return;
+      if ($('sidebar').open) return;
       setSearchExpanded(true);
       search.focus();
     }
@@ -358,40 +324,11 @@
   menu.addEventListener('click', () => $('sidebar').open ? closeMenu(true) : openMenu());
   $('close-menu').addEventListener('click', () => closeMenu(true));
   $('sidebar').addEventListener('close', () => menu.setAttribute('aria-expanded','false'));
-  const viewer = $('figure-viewer');
-  [$('sidebar'),viewer].forEach(dialog => dialog.addEventListener('click', event => {
+  $('sidebar').addEventListener('click', event => {
+    const dialog = event.currentTarget;
     if (event.target !== dialog) return;
     const rect = dialog.getBoundingClientRect();
     if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
-  }));
-  article.addEventListener('click', event => {
-    const image = event.target.closest('.figure-enlarge')?.querySelector('img');
-    if (!image) return;
-    const canvas = viewer.querySelector('.figure-canvas');
-    const enlargedImage = image.cloneNode();
-    const status = $('figure-status');
-    status.hidden = false;
-    status.textContent = '正在载入插图…';
-    const reportImage = () => {
-      if (canvas.firstElementChild !== enlargedImage) return;
-      status.hidden = enlargedImage.naturalWidth > 0;
-      if (!status.hidden) status.textContent = '插图加载失败。请关闭后重试，或点图注中的“打开原图”。';
-    };
-    enlargedImage.addEventListener('load', reportImage, {once:true});
-    enlargedImage.addEventListener('error', reportImage, {once:true});
-    canvas.replaceChildren(enlargedImage);
-    if (enlargedImage.complete) reportImage();
-    canvas.classList.remove('magnified');
-    $('zoom-figure').setAttribute('aria-pressed','false');
-    $('zoom-figure').textContent = '放大';
-    viewer.showModal();
-    canvas.scrollTo(0,0);
-  });
-  $('close-figure').addEventListener('click', () => viewer.close());
-  $('zoom-figure').addEventListener('click', () => {
-    const enlarged = viewer.querySelector('.figure-canvas').classList.toggle('magnified');
-    $('zoom-figure').setAttribute('aria-pressed',String(enlarged));
-    $('zoom-figure').textContent = enlarged ? '适应屏幕' : '放大';
   });
   function setSearchExpanded(open) {
     $('search-box').classList.toggle('expanded',open);
